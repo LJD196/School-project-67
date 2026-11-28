@@ -341,7 +341,7 @@ function endGame(p,mask,now){
   $("rC").textContent=S.count;$("rB").textContent=S.combos;$("rF").textContent=S.fevers;
   $("res").style.display="flex";
 }
-$("again").onclick=async()=>{try{await ensureCam();lastTs=-1;lastAdv=performance.now()}catch(e){console.error(e)}reset();$("res").style.display="none"};
+$("again").onclick=async()=>{try{await ensureCam();lastTs=-1;lastAdv=performance.now()}catch(e){console.error(e)}reset();$("res").style.display="none";keepAwake(true)};
 $("title").onclick=()=>{
   if(vid.srcObject){vid.srcObject.getTracks().forEach(x=>x.stop());vid.srcObject=null}   // release the camera while on the title screen
   HOW.style.display="none";reset();$("res").style.display="none";cv.style.display="none";$("menu").style.display="";bg.style.display="";
@@ -379,6 +379,10 @@ async function ensureCam(){
   vid.setAttribute("playsinline","");vid.muted=true;await vid.play();
 }
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&vid.srcObject)vid.play().catch(()=>{})});
+// Keep the screen awake while playing (needs https, which the hosted game has). Silently does nothing on browsers without it.
+let wl=null;
+async function keepAwake(on){try{if(on){if(!wl)wl=await navigator.wakeLock.request("screen"),wl.addEventListener("release",()=>{wl=null})}else if(wl){const w=wl;wl=null;await w.release()}}catch(e){wl=null}}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)keepAwake(true)});
 async function begin(){
   $("dlg").style.display="none";$("start").disabled=true;progress(5);
   try{
@@ -390,7 +394,7 @@ async function begin(){
     }
     progress(100);cv.width=vid.videoWidth;cv.height=vid.videoHeight;reset();lastTs=-1;lastAdv=performance.now();
     bgOn=false;bg.style.display="none";for(const s of slots)if(s.el)s.el.style.display="none";
-    $("menu").style.display="none";cv.style.display="block";
+    $("menu").style.display="none";cv.style.display="block";keepAwake(true);
     if(!looping){looping=true;loop()}
   }catch(e){
     console.error(e);$("start").disabled=false;$("bar").style.visibility="hidden";
@@ -402,6 +406,7 @@ async function begin(){
   }
 }
 $("start").onclick=begin;$("retry").onclick=begin;
+keepAwake(true);addEventListener("pointerdown",()=>keepAwake(true));   // screen stays on everywhere, including title and results
 </script>
 </body>
 </html>
